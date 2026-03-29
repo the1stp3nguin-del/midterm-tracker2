@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>중간고사 진행 현황</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  background: #f5f5f3;
+  color: #1a1a1a;
+  padding: 28px 20px 48px;
+  min-height: 100vh;
+}
+h1 { font-size: 15px; font-weight: 500; color: #888; margin-bottom: 20px; letter-spacing: 0.5px; }
+.top-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+select, input[type="text"], button {
+  font-family: inherit; font-size: 13px;
+  border: 0.5px solid #ccc; border-radius: 8px;
+  padding: 6px 10px; background: #fff; color: #1a1a1a; cursor: pointer;
+}
+select { min-width: 140px; }
+button:hover { background: #f0f0ee; }
+.add-input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.add-input { width: 160px; cursor: text; }
+.student-label { font-size: 18px; font-weight: 500; margin-bottom: 10px; }
+.progress-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.progress-bar { flex: 1; height: 5px; background: #e0e0dc; border-radius: 99px; overflow: hidden; max-width: 320px; }
+.progress-fill { height: 100%; background: #5DCAA5; border-radius: 99px; transition: width 0.25s; }
+.progress-label { font-size: 12px; color: #888; min-width: 32px; }
+.table-wrap { overflow-x: auto; background: #fff; border-radius: 12px; border: 0.5px solid #e0e0dc; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+
+/* 상단 회독 헤더 */
+th.round-group {
+  font-size: 11px; font-weight: 500; padding: 8px 6px 4px;
+  text-align: center; border-bottom: none;
+  letter-spacing: 0.5px;
+}
+th.round-group.r1 { background: #EBF2FB; color: #4F86C6; border-top-left-radius: 0; }
+th.round-group.r2 { background: #EBF7F3; color: #3BAE82; }
+th.round-group.r3 { background: #FDF0EB; color: #C96A3E; }
+th.round-group.r4 { background: #F5F3FF; color: #7C5CBF; }
+
+/* 세부 항목 헤더 */
+th.sub-head {
+  font-size: 10px; font-weight: 500; padding: 4px 4px 8px;
+  text-align: center; color: #aaa;
+  border-bottom: 0.5px solid #e8e8e4;
+}
+th.sub-head.r1 { background: #EBF2FB; }
+th.sub-head.r2 { background: #EBF7F3; }
+th.sub-head.r3 { background: #FDF0EB; }
+th.sub-head.r4 { background: #F5F3FF; }
+
+th.scope-head {
+  text-align: left; font-size: 11px; font-weight: 500;
+  color: #aaa; padding: 8px 12px;
+  border-bottom: 0.5px solid #e8e8e4;
+  background: #fafaf8;
+}
+td { padding: 7px 6px; border-bottom: 0.5px solid #f0f0ee; vertical-align: middle; }
+td.scope-label { font-size: 13px; color: #1a1a1a; white-space: nowrap; padding: 7px 12px; min-width: 120px; }
+td.check-cell { text-align: center; }
+.check-btn {
+  width: 26px; height: 26px; border-radius: 7px;
+  border: 0.5px solid #ddd; background: #fff;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; transition: all 0.12s; color: transparent;
+}
+.check-btn:hover { border-color: #bbb; background: #f8f8f8; }
+.check-btn.done-r1 { background: #EBF2FB; border-color: #4F86C6; color: #4F86C6; }
+.check-btn.done-r2 { background: #EBF7F3; border-color: #5DCAA5; color: #3BAE82; }
+.check-btn.done-r3 { background: #FDF0EB; border-color: #E07B54; color: #C96A3E; }
+.check-btn.done-r4 { background: #F5F3FF; border-color: #9B6DD6; color: #7C5CBF; }
+.section-row td {
+  background: #f8f8f6; font-weight: 500; font-size: 11px;
+  color: #999; padding: 5px 12px; letter-spacing: 0.3px;
+}
+.divider-col { width: 6px; background: #f5f5f3; padding: 0 !important; }
+</style>
+</head>
+<body>
+
+<h1>The First Penguin — 중간고사 진행 현황</h1>
+
+<div class="top-bar">
+  <select id="studentSel" onchange="switchStudent()"></select>
+  <button onclick="toggleAddInput()">+ 학생 추가</button>
+</div>
+<div id="addInputRow" style="display:none;" class="add-input-row">
+  <input class="add-input" id="newNameInput" placeholder="이름 입력" onkeydown="if(event.key==='Enter')addStudent()" />
+  <button onclick="addStudent()">추가</button>
+</div>
+
+<div id="studentLabel" class="student-label"></div>
+<div class="progress-bar-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+
+<div class="table-wrap">
+  <table id="progressTable">
+    <thead>
+      <tr>
+        <th class="scope-head" rowspan="2" style="min-width:120px;">시험범위</th>
+        <th class="round-group r1" colspan="4">1회독</th>
+        <th class="divider-col" rowspan="2"></th>
+        <th class="round-group r2" colspan="3">2회독</th>
+        <th class="divider-col" rowspan="2"></th>
+        <th class="round-group r3" colspan="3">3회독</th>
+        <th class="divider-col" rowspan="2"></th>
+        <th class="round-group r4" colspan="1">마무리</th>
+      </tr>
+      <tr>
+        <th class="sub-head r1">예습분석</th>
+        <th class="sub-head r1">수업확인</th>
+        <th class="sub-head r1">어법·어휘</th>
+        <th class="sub-head r1">T/F+근거</th>
+        <th class="sub-head r2">핵심의미</th>
+        <th class="sub-head r2">논리구조</th>
+        <th class="sub-head r2">출제포인트</th>
+        <th class="sub-head r3">변형문제</th>
+        <th class="sub-head r3">오답근거</th>
+        <th class="sub-head r3">서술형</th>
+        <th class="sub-head r4">압축회독지</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+const SCOPES = [
+  { section: '📘 교과서', items: ['교과서 1강', '교과서 2강'] },
+  { section: '📄 모의고사', items: ['모의고사 1회', '모의고사 2회'] },
+];
+
+// 열 구성: [회독구분, 총11개]
+const COLS = [
+  {r:'r1'}, {r:'r1'}, {r:'r1'}, {r:'r1'},
+  {r:'r2'}, {r:'r2'}, {r:'r2'},
+  {r:'r3'}, {r:'r3'}, {r:'r3'},
+  {r:'r4'},
+];
+const TOTAL_COLS = COLS.length;
+
+let students = JSON.parse(localStorage.getItem('fp_students2') || '["김민준","이서연","박지호","최수아","정태양"]');
+let data = JSON.parse(localStorage.getItem('fp_data2') || '{}');
+let current = students[0];
+
+function save() {
+  localStorage.setItem('fp_students2', JSON.stringify(students));
+  localStorage.setItem('fp_data2', JSON.stringify(data));
+}
+
+function getKey(student, scope, col) { return `${student}__${scope}__${col}`; }
+
+function toggleCheck(scope, col) {
+  const k = getKey(current, scope, col);
+  data[k] = !data[k];
+  save();
+  render();
+}
+
+function render() {
+  const sel = document.getElementById('studentSel');
+  sel.innerHTML = students.map(s => `<option${s===current?' selected':''}>${s}</option>`).join('');
+  document.getElementById('studentLabel').textContent = current;
+
+  const allScopes = SCOPES.flatMap(s => s.items);
+  const total = allScopes.length * TOTAL_COLS;
+  let done = 0;
+  allScopes.forEach(scope => {
+    for(let c=0;c<TOTAL_COLS;c++) if(data[getKey(current,scope,c)]) done++;
+  });
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressLabel').textContent = pct+'%';
+
+  const tbody = document.getElementById('tableBody');
+  let html = '';
+
+  // 구분선 열 삽입 위치 (0-based, 원래 열 기준으로 4, 7, 10 이후에 divider)
+  // 실제 td 순서: scope | c0 c1 c2 c3 | div | c4 c5 c6 | div | c7 c8 c9 | div | c10
+  SCOPES.forEach(section => {
+    html += `<tr class="section-row"><td colspan="16">${section.section}</td></tr>`;
+    section.items.forEach(scope => {
+      html += '<tr>';
+      html += `<td class="scope-label">${scope}</td>`;
+      for(let c=0;c<TOTAL_COLS;c++) {
+        if(c===4||c===7||c===10) html += '<td class="divider-col"></td>';
+        const checked = !!data[getKey(current,scope,c)];
+        const r = COLS[c].r;
+        html += `<td class="check-cell"><button class="check-btn${checked?' done-'+r:''}" onclick="toggleCheck('${scope}',${c})">${checked?'✓':''}</button></td>`;
+      }
+      html += '</tr>';
+    });
+  });
+  tbody.innerHTML = html;
+}
+
+function switchStudent() {
+  current = document.getElementById('studentSel').value;
+  render();
+}
+
+function toggleAddInput() {
+  const el = document.getElementById('addInputRow');
+  el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+  if(el.style.display === 'flex') document.getElementById('newNameInput').focus();
+}
+
+function addStudent() {
+  const name = document.getElementById('newNameInput').value.trim();
+  if(!name || students.includes(name)) return;
+  students.push(name);
+  current = name;
+  save();
+  document.getElementById('newNameInput').value = '';
+  document.getElementById('addInputRow').style.display = 'none';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
